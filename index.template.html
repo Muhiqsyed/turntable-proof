@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Turntable Proof — Capture planning</title>
+<style>
+:root{color-scheme:light;--paper:#f5f2e7;--ink:#25251f;--tape:#f1d95c;--line:#c6c1af;--blue:#245969;--red:#923d2d;--muted:#585649}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 Verdana,Arial,sans-serif}main{max-width:1120px;margin:auto;padding:clamp(16px,4vw,46px)}header{border-top:7px solid var(--ink);padding:14px 0 22px;border-bottom:1px solid var(--ink);margin-bottom:26px}.folio{display:flex;justify-content:space-between;align-items:center;gap:10px;text-transform:uppercase;font:bold 12px/1.3 monospace;letter-spacing:.12em}.slug{background:var(--tape);padding:6px 8px}h1{font:normal clamp(38px,6vw,70px)/1 Georgia,serif;letter-spacing:-.045em;margin:16px 0 6px}p{margin:.4em 0}.deck{max-width:65ch}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:start;gap:clamp(18px,5vw,56px)}h2{margin:0 0 11px;font:normal 25px/1.15 Georgia,serif}h3{font:bold 13px monospace;text-transform:uppercase;letter-spacing:.1em;border-top:1px solid var(--ink);padding-top:10px;margin:20px 0 7px}.section-no{font:bold 12px monospace;color:var(--blue);margin-right:7px}label{display:block;font-weight:bold;margin:13px 0 6px}input,textarea,button{font:inherit;border:1px solid var(--ink);border-radius:0;background:#fcfaf0;color:var(--ink)}input,textarea{padding:10px}textarea{width:100%;min-height:95px;resize:vertical;font-family:monospace;line-height:1.6}input{width:100px}.hint,.quiet{color:var(--muted);font-size:13px}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}button{padding:9px 12px;min-height:42px;font-size:14px;cursor:pointer}button.primary{background:var(--ink);color:white}button[disabled]{opacity:.52;cursor:default}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:3px}.error{display:block;color:var(--red);font-size:14px;font-weight:bold;margin:10px 0;min-height:20px}.rule{font-size:13px;border-left:4px solid var(--tape);padding-left:11px;margin-top:18px}.results{border-left:1px solid var(--line);padding-left:clamp(14px,4vw,38px)}.stat{font:normal clamp(23px,4vw,34px)/1.2 Georgia,serif;margin:8px 0}.new{background:var(--tape);display:inline-block;margin:3px 3px 1px 0;padding:4px 8px;font:700 14px monospace}.board{background:#fdf9ec;border:1px solid var(--line);display:grid;justify-items:center;padding:8px;margin-top:14px}.board svg{width:min(100%,330px);height:auto}.key{display:flex;flex-wrap:wrap;justify-content:center;gap:5px 12px;font:12px monospace;margin:5px 0}.key span::before{display:inline-block;content:"";margin-right:4px;width:8px;height:8px;border:1px solid var(--ink)}.key .r::before{background:var(--blue);border-radius:50%}.key .a::before{background:var(--tape);transform:rotate(45deg)}.key .g::before{background:var(--red)}.bad-gaps{margin:0;padding-left:17px;font-size:13px}.bad-gaps li{padding:2px 0}.all-angles{display:flex;flex-wrap:wrap;max-height:145px;overflow:auto;padding:3px}.foot{border-top:1px solid var(--ink);padding-top:10px;margin-top:25px}.subtle{color:var(--blue)}svg text{font:12px monospace;fill:var(--muted)}.sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}.results{border-left:0;padding:18px 0 0;border-top:1px solid var(--ink)}}
+</style>
+</head>
+<body><main>
+<header><div class="folio"><span>Object photography / Capture bench</span><span class="slug">360°</span></div><h1>Turntable Proof</h1><p class="deck">Find the fewest extra photographs needed to close the gaps in a turntable set.</p></header>
+<div class="grid">
+<form id="setup" novalidate>
+ <h2><span class="section-no">01</span>Capture log</h2>
+ <label for="angles">Recorded angles</label><textarea id="angles" spellcheck="false" aria-describedby="angle-tip"></textarea>
+ <p class="hint" id="angle-tip">Whole degrees from 0 to 359. Separate with commas or new lines.</p>
+ <label for="spacing">Maximum spacing (°)</label><input id="spacing" inputmode="numeric" type="text" size="4" maxlength="3" value="35" aria-describedby="spacing-tip"><p class="hint" id="spacing-tip">Use the spacing specified by your shot list, from 1 to 180°.</p>
+ <div class="actions"><button class="primary" type="submit">Check coverage</button><button type="button" id="sample">Load sample</button></div>
+ <p id="error" class="error" role="status"></p>
+ <p class="rule">The check joins the final angle back to the first across 0°. It measures spacing only, not image quality or how well the object was captured.</p>
+</form>
+<section class="results" aria-labelledby="result-label">
+ <h2 id="result-label"><span class="section-no">02</span>Retake plan</h2>
+ <p class="stat" id="headline" role="status"></p><p id="summary" class="quiet"></p>
+ <div class="board"><svg id="dial" viewBox="0 0 300 290" role="img" aria-label="Circular view of recorded angles and suggested shots"></svg><div class="key" aria-hidden="true"><span class="r">Recorded</span><span class="a">Retake</span><span class="g">Over limit</span></div></div>
+ <div id="details"><h3>Additional angles</h3><div id="suggestions" class="all-angles"></div><h3>Gaps over limit</h3><ul id="gaps" class="bad-gaps"></ul></div>
+ <div class="actions"><button type="button" id="csv" disabled>Download CSV</button></div>
+</section>
+</div><p class="foot quiet">AI-assisted portfolio prototype. The sample is fictional; nothing leaves your browser.</p>
+</main>
+<script>/*ENGINE*/</script>
+<script>/*UI*/</script>
+</body></html>

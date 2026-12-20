@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Turntable Proof — Capture planning</title>
+<style>
+:root{color-scheme:light;--paper:#f5f2e7;--ink:#25251f;--tape:#f1d95c;--line:#c6c1af;--blue:#245969;--red:#923d2d;--muted:#585649}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 Verdana,Arial,sans-serif}main{max-width:1120px;margin:auto;padding:clamp(16px,4vw,46px)}header{border-top:7px solid var(--ink);padding:14px 0 22px;border-bottom:1px solid var(--ink);margin-bottom:26px}.folio{display:flex;justify-content:space-between;align-items:center;gap:10px;text-transform:uppercase;font:bold 12px/1.3 monospace;letter-spacing:.12em}.slug{background:var(--tape);padding:6px 8px}h1{font:normal clamp(38px,6vw,70px)/1 Georgia,serif;letter-spacing:-.045em;margin:16px 0 6px}p{margin:.4em 0}.deck{max-width:65ch}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:start;gap:clamp(18px,5vw,56px)}h2{margin:0 0 11px;font:normal 25px/1.15 Georgia,serif}h3{font:bold 13px monospace;text-transform:uppercase;letter-spacing:.1em;border-top:1px solid var(--ink);padding-top:10px;margin:20px 0 7px}.section-no{font:bold 12px monospace;color:var(--blue);margin-right:7px}label{display:block;font-weight:bold;margin:13px 0 6px}input,textarea,button{font:inherit;border:1px solid var(--ink);border-radius:0;background:#fcfaf0;color:var(--ink)}input,textarea{padding:10px}textarea{width:100%;min-height:95px;resize:vertical;font-family:monospace;line-height:1.6}input{width:100px}.hint,.quiet{color:var(--muted);font-size:13px}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}button{padding:9px 12px;min-height:42px;font-size:14px;cursor:pointer}button.primary{background:var(--ink);color:white}button[disabled]{opacity:.52;cursor:default}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:3px}.error{display:block;color:var(--red);font-size:14px;font-weight:bold;margin:10px 0;min-height:20px}.rule{font-size:13px;border-left:4px solid var(--tape);padding-left:11px;margin-top:18px}.results{border-left:1px solid var(--line);padding-left:clamp(14px,4vw,38px)}.stat{font:normal clamp(23px,4vw,34px)/1.2 Georgia,serif;margin:8px 0}.new{background:var(--tape);display:inline-block;margin:3px 3px 1px 0;padding:4px 8px;font:700 14px monospace}.board{background:#fdf9ec;border:1px solid var(--line);display:grid;justify-items:center;padding:8px;margin-top:14px}.board svg{width:min(100%,330px);height:auto}.key{display:flex;flex-wrap:wrap;justify-content:center;gap:5px 12px;font:12px monospace;margin:5px 0}.key span::before{display:inline-block;content:"";margin-right:4px;width:8px;height:8px;border:1px solid var(--ink)}.key .r::before{background:var(--blue);border-radius:50%}.key .a::before{background:var(--tape);transform:rotate(45deg)}.key .g::before{background:var(--red)}.bad-gaps{margin:0;padding-left:17px;font-size:13px}.bad-gaps li{padding:2px 0}.all-angles{display:flex;flex-wrap:wrap;max-height:145px;overflow:auto;padding:3px}.foot{border-top:1px solid var(--ink);padding-top:10px;margin-top:25px}.subtle{color:var(--blue)}svg text{font:12px monospace;fill:var(--muted)}.sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}.results{border-left:0;padding:18px 0 0;border-top:1px solid var(--ink)}}
+</style>
+</head>
+<body><main>
+<header><div class="folio"><span>Object photography / Capture bench</span><span class="slug">360°</span></div><h1>Turntable Proof</h1><p class="deck">Find the fewest extra photographs needed to close the gaps in a turntable set.</p></header>
+<div class="grid">
+<form id="setup" novalidate>
+ <h2><span class="section-no">01</span>Capture log</h2>
+ <label for="angles">Recorded angles</label><textarea id="angles" spellcheck="false" aria-describedby="angle-tip"></textarea>
+ <p class="hint" id="angle-tip">Whole degrees from 0 to 359. Separate with commas or new lines.</p>
+ <label for="spacing">Maximum spacing (°)</label><input id="spacing" inputmode="numeric" type="text" size="4" maxlength="3" value="35" aria-describedby="spacing-tip"><p class="hint" id="spacing-tip">Use the spacing specified by your shot list, from 1 to 180°.</p>
+ <div class="actions"><button class="primary" type="submit">Check coverage</button><button type="button" id="sample">Load sample</button></div>
+ <p id="error" class="error" role="status"></p>
+ <p class="rule">The check joins the final angle back to the first across 0°. It measures spacing only, not image quality or how well the object was captured.</p>
+</form>
+<section class="results" aria-labelledby="result-label">
+ <h2 id="result-label"><span class="section-no">02</span>Retake plan</h2>
+ <p class="stat" id="headline" role="status"></p><p id="summary" class="quiet"></p>
+ <div class="board"><svg id="dial" viewBox="0 0 300 290" role="img" aria-label="Circular view of recorded angles and suggested shots"></svg><div class="key" aria-hidden="true"><span class="r">Recorded</span><span class="a">Retake</span><span class="g">Over limit</span></div></div>
+ <div id="details"><h3>Additional angles</h3><div id="suggestions" class="all-angles"></div><h3>Gaps over limit</h3><ul id="gaps" class="bad-gaps"></ul></div>
+ <div class="actions"><button type="button" id="csv" disabled>Download CSV</button></div>
+</section>
+</div><p class="foot quiet">AI-assisted portfolio prototype. The sample is fictional; nothing leaves your browser.</p>
+</main>
+<script>'use strict';
+const limit = (n, lo, hi, label) => {
+  if (!Number.isInteger(n) || n < lo || n > hi) throw new Error(label + ' must be a whole number from ' + lo + ' to ' + hi + '.');
+  return n;
+};
+
+function parseAngles(value) {
+  if (typeof value !== 'string' || !value.trim()) throw new Error('Enter at least one recorded angle.');
+  if (value.length > 3000) throw new Error('Keep the angle list under 3,000 characters.');
+  const parts = value.trim().split(/[\s,]+/);
+  if (parts.length > 360) throw new Error('Enter no more than 360 readings.');
+  return parts.map(token => {
+    if (!/^\d{1,3}$/.test(token)) throw new Error('Use whole-degree readings from 0 to 359, separated by spaces or commas.');
+    return limit(Number(token),0,359,'Angle');
+  });
+}
+function planCoverage(angles, maxGap) {
+  limit(maxGap, 1, 180, 'Maximum spacing');
+  if (!Array.isArray(angles) || angles.length < 1 || angles.length > 360) throw new Error('Enter 1 to 360 recorded angles.');
+  const original = [...new Set(angles.map(a => limit(a,0,359,'Angle')))].sort((a,b) => a-b);
+  const arcs = original.map((start,i) => {
+    const end = i + 1 < original.length ? original[i+1] : original[0] + 360;
+    const span = end-start;
+    const intervals = Math.ceil(span / maxGap);
+    const extra = Array.from({length:intervals-1},(_,j)=>(start+Math.floor((j+1)*span/intervals))%360);
+    return { start, end:end%360, span, wrap:end>=360, extra, finalSpan:Math.ceil(span/intervals) };
+  });
+  return {
+    original, duplicateCount: angles.length-original.length, maxGap, arcs,
+    additions:arcs.flatMap(a=>a.extra).sort((a,b)=>a-b),
+    largest:Math.max(...arcs.map(a=>a.span)),
+    finalLargest:Math.max(...arcs.map(a=>a.finalSpan))
+  };
+}
+function exportPlan(plan) {
+  return 'angle_degrees,status\r\n'+[
+    ...plan.original.map(a=>[a,'recorded']),
+    ...plan.additions.map(a=>[a,'capture'])
+  ].sort((a,b)=>a[0]-b[0]).map(a=>a.join(',')).join('\r\n')+'\r\n';
+}
+if (typeof module==='object') module.exports={parseAngles,planCoverage,exportPlan};
+</script>
+<script>'use strict';
+const el=id=>document.getElementById(id);
+const names=['angles','spacing','setup','error','headline','summary','dial','gaps','suggestions','csv','sample','details'];
+const ui=Object.fromEntries(names.map(n=>[n,el(n)]));
+const fixture='8, 37, 63, 112, 143, 169, 213, 242, 276, 335';
+let current=null;
+const pt=(a,r)=>[(150+r*Math.sin(a*Math.PI/180)).toFixed(2),(145-r*Math.cos(a*Math.PI/180)).toFixed(2)];
+function arc(start,span,r){
+ const [x,y]=pt(start,r),[u,v]=pt(start+span,r);
+ if(span===360){const [a,b]=pt(start+180,r);return 'M '+x+' '+y+' A '+r+' '+r+' 0 0 1 '+a+' '+b+' A '+r+' '+r+' 0 0 1 '+x+' '+y;}
+ return 'M '+x+' '+y+' A '+r+' '+r+' 0 '+(span>180?1:0)+' 1 '+u+' '+v;
+}
+function viewDial(p){
+ const base='<circle cx="150" cy="145" r="99" fill="none" stroke="#b9b29c" stroke-width="1"/><circle cx="150" cy="145" r="80" fill="none" stroke="#d9d2be"/><path d="M130 145H170 M150 125V165" stroke="#c6c1af"/>';
+ const ticks=Array.from({length:36},(_,i)=>{
+  const a=i*10,[x,y]=pt(a,111),[u,v]=pt(a,i%9===0?120:116);
+  return '<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" stroke="#8b8573"/>';
+ }).join('');
+ const labels='<text x="150" y="18" text-anchor="middle">0°</text><text x="282" y="149" text-anchor="middle">90°</text><text x="150" y="280" text-anchor="middle">180°</text><text x="17" y="149" text-anchor="middle">270°</text>';
+ if(!p){ui.dial.innerHTML=base+ticks+labels;return;}
+ const large=p.arcs.filter(a=>a.extra.length).map(a=>'<path d="'+arc(a.start,a.span,99)+'" stroke="#923d2d" stroke-width="6" fill="none"/>').join('');
+ const originals=p.original.map(a=>{const[x,y]=pt(a,99);return '<circle cx="'+x+'" cy="'+y+'" r="4.1" fill="#245969" stroke="#fdf9ec" stroke-width="1"><title>'+a+'° recorded</title></circle>';}).join('');
+ const suggested=p.additions.map(a=>{const[x,y]=pt(a,87);return '<rect x="'+(Number(x)-3.8)+'" y="'+(Number(y)-3.8)+'" width="7.6" height="7.6" transform="rotate(45 '+x+' '+y+')" fill="#f1d95c" stroke="#5b4912"><title>'+a+'° retake</title></rect>';}).join('');
+ ui.dial.innerHTML=base+ticks+labels+large+originals+suggested;
+}
+function invalidate(message,error=''){
+ current=null;ui.csv.disabled=true;ui.headline.textContent=message;ui.summary.textContent='';ui.details.hidden=true;
+ ui.error.textContent=error;viewDial(null);
+}
+function check(){
+ let p;
+ try{
+  const value=ui.spacing.value.trim();
+  if(!/^\d{1,3}$/.test(value))throw new Error('Maximum spacing must be a whole number from 1 to 180.');
+  p=planCoverage(parseAngles(ui.angles.value),Number(value));
+ }catch(error){invalidate('No current plan',error.message);return;}
+ current=p;ui.csv.disabled=false;ui.error.textContent='';ui.details.hidden=false;
+ ui.headline.textContent=p.additions.length===0?'Coverage complete':p.additions.length+' extra '+(p.additions.length===1?'shot':'shots')+' needed';
+ ui.summary.textContent=p.original.length+' recorded · Largest gap '+p.largest+'° → '+p.finalLargest+'°'+(p.duplicateCount?' · '+p.duplicateCount+' duplicate '+(p.duplicateCount===1?'reading':'readings')+' ignored':'');
+ viewDial(p);
+ ui.suggestions.replaceChildren();ui.gaps.replaceChildren();
+ for(const a of p.additions){const badge=document.createElement('span');badge.className='new';badge.textContent=a+'°';ui.suggestions.append(badge);}
+ if(!p.additions.length){ui.suggestions.textContent='No extra angles.';const li=document.createElement('li');li.textContent='All gaps are within '+p.maxGap+'°.';ui.gaps.append(li);}
+ for(const a of p.arcs.filter(a=>a.extra.length)){
+  const li=document.createElement('li');li.textContent=a.start+'° to '+a.end+'°'+(a.wrap?' across 0°':'')+' · '+a.span+'° gap · add '+a.extra.length;ui.gaps.append(li);
+ }
+}
+function sample(){ui.angles.value=fixture;ui.spacing.value='35';check();}
+ui.setup.addEventListener('submit',e=>{e.preventDefault();check();});
+for(const input of [ui.angles,ui.spacing])input.addEventListener('input',()=>invalidate('Check changed readings'));
+ui.sample.addEventListener('click',sample);
+ui.csv.addEventListener('click',()=>{
+ if(!current)return;
+ const url=URL.createObjectURL(new Blob([exportPlan(current)],{type:'text/csv;charset=utf-8'}));
+ const a=document.createElement('a');a.href=url;a.download='turntable-retake-plan.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+sample();
+</script>
+</body></html>
