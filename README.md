@@ -1,5 +1,7 @@
 # Turntable Proof
 
+[Try the live demo](https://muhiqsyed.github.io/turntable-proof/) · No sign-in or download required.
+
 An offline browser tool for an object photographer checking work before taking an item off a turntable. Enter the angles of photos that came out and the maximum gap allowed by the shot list. The circular proof shows missing coverage and calculates the fewest extra whole-degree shots. A CSV doubles as a retake checklist.
 
 ## Try it on Windows
